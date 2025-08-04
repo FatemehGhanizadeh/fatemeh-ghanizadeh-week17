@@ -3,14 +3,17 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
- "scripts": {
-  "dev": "concurrently \"vite\" \"json-server --watch db.json --port 3001\""
-},
+  "scripts": {
+    "dev": "concurrently \"vite\" \"json-server --watch db.json --port 3001\""
+  },
   "dependencies": {
+    "@hookform/resolvers": "^5.2.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-hook-form": "^7.62.0",
     "react-scripts": "^5.0.1",
-    "uuid": "^11.1.0"
+    "uuid": "^11.1.0",
+    "yup": "^1.7.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",
