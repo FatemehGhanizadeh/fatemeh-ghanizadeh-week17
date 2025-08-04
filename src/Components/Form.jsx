@@ -11,14 +11,20 @@ function Form() {
   const { state, dispatch } = useContext(ContactContext);
   const { isEdit, editId, contacts } = state;
 
-  useEffect(() => {
-    if (isEdit && editId) {
-      const contactToEdit = contacts.find((contact) => contact.id === editId);
-      if (contactToEdit) {
-        formDispatch({ type: "SET_FORM", payload: contactToEdit });
-      }
+ useEffect(() => {
+  const fetchContacts = async () => {
+    try {
+      const res = await fetch("http://localhost:3001/contacts");
+      const data = await res.json();
+      dispatch({ type: "SET_CONTACTS", payload: data });
+    } catch (error) {
+      console.error("Error fetching contacts:", error);
     }
-  }, [isEdit, editId, contacts]);
+  };
+
+  fetchContacts();
+}, []);
+
 
   const changeHandler = (event) => {
     const { name, value } = event.target;
