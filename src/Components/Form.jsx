@@ -1,131 +1,101 @@
-import React, { useContext, useEffect, useReducer } from "react";
+import React, { useContext, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 import { v4 as uuidv4 } from "uuid";
+
 import styles from "./Form.module.css";
 import inputs from "../Constants/inputs";
+import { contactSchema } from "../";
 import { ContactContext } from "../Context/ContactProvider";
-import { formReducer, initialState } from "../Reducers/formReducer";
+import InputField from "./InputField";
 
 function Form() {
-  const [formState, formDispatch] = useReducer(formReducer, initialState);
-  const { contact, message, isFormValid } = formState;
   const { state, dispatch } = useContext(ContactContext);
-  const { isEdit, editId, contacts } = state;
+  const { isEdit, editId, contacts, isFormOpen } = state;
 
- useEffect(() => {
-  const fetchContacts = async () => {
-    try {
-      const res = await fetch("http://localhost:3001/contacts");
-      const data = await res.json();
-      dispatch({ type: "SET_CONTACTS", payload: data });
-    } catch (error) {
-      console.error("Error fetching contacts:", error);
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: yupResolver(contactSchema),
+  });
+
+  useEffect(() => {
+    if (isEdit && editId) {
+      const contactToEdit = contacts.find((c) => c.id === editId);
+      if (contactToEdit) {
+        Object.entries(contactToEdit).forEach(([key, value]) => {
+          if (key !== "id") setValue(key, value);
+        });
+      }
     }
-  };
-
-  fetchContacts();
-}, []);
-
-
-  const changeHandler = (event) => {
-    const { name, value } = event.target;
-    formDispatch({ type: "CHANGE_INPUT", payload: { name, value } });
-  };
+  }, [isEdit, editId, contacts, setValue]);
 
   const closeFormHandler = () => {
-    formDispatch({ type: "RESET_FORM" });
+    reset();
     dispatch({ type: "TOGGLE_FORM", payload: false });
-    dispatch({type:"SET_EDIT",payload:null})
+    dispatch({ type: "SET_EDIT", payload: null });
   };
 
-const addHandler = async () => {
-  const newContact = { ...contact, id: uuidv4() };
+  const handleSuccess = (type, payload, message) => {
+    dispatch({ type, payload });
+    dispatch({ type: "SET_ALERT", payload: message });
+    setTimeout(() => dispatch({ type: "SET_ALERT", payload: "" }), 3000);
+    closeFormHandler();
+  };
 
-  try {
-    const res = await fetch("http://localhost:3001/contacts", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(newContact)
-    });
+  const onSubmit = async (data) => {
+    const payload = { ...data, id: isEdit ? editId : uuidv4() };
+    const method = isEdit ? "PUT" : "POST";
+    const url = `http://localhost:3001/contacts${isEdit ? `/${editId}` : ""}`;
 
-    if (res.ok) {
-      dispatch({ type: "ADD", payload: newContact });
-      dispatch({ type: "SET_ALERT", payload: "Contact added successfully" });
-      setTimeout(() => dispatch({ type: "SET_ALERT", payload: "" }), 3000);
-      closeFormHandler();
-    } else {
-      console.error("Failed to add contact. Status:", res.status);
-    }
-
-  } catch (error) {
-    console.error("Failed to add contact:", error);
-  }
-};
-
-const editHandler = async () => {
-  try {
-    const res = await fetch(`http://localhost:3001/contacts/${editId}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(contact)
-    });
-
-    if (res.ok) {
-      dispatch({
-        type: "UPDATE",
-        payload: { id: editId, updatedContact: contact },
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
-      dispatch({ type: "SET_ALERT", payload: "Contact updated successfully" });
-      setTimeout(() => dispatch({ type: "SET_ALERT", payload: "" }), 3000);
-      closeFormHandler();
-    } else {
-      console.error("Failed to update contact. Status:", res.status);
+
+      if (!res.ok) {
+        console.error(`${method} request failed. Status: ${res.status}`);
+        return;
+      }
+
+      const savedContact = await res.json();
+      handleSuccess(
+        isEdit ? "UPDATE" : "ADD",
+        savedContact,
+        `Contact ${isEdit ? "updated" : "added"} successfully`
+      );
+    } catch (error) {
+      console.error("Submission error:", error);
     }
-  } catch (error) {
-    console.error("Error updating contact:", error);
-  }
-};
+  };
 
   return (
     <div
-      className={`${styles.formContainer} ${
-        state.isFormOpen ? styles.open : styles.closed
-      }`}
+      className={`${styles.formContainer} ${isFormOpen ? styles.open : styles.closed}`}
       onClick={closeFormHandler}
     >
       <div className={styles.form} onClick={(e) => e.stopPropagation()}>
-        {inputs.map((input, index) => (
-          <div key={index} className={styles.inputContainer}>
-            <input
+        <form onSubmit={handleSubmit(onSubmit)}>
+          {inputs.map((input, index) => (
+            <InputField
+              key={index}
               name={input.name}
               type={input.type}
               placeholder={input.placeholder}
-              value={contact[input.name]}
-              onChange={changeHandler}
+              {...register(input.name)}
+              error={errors[input.name]?.message}
             />
-            <div className={styles.messageContainer}>
-              {message[`${input.name}Message`] || ""}
-            </div>
-          </div>
-        ))}
-        <button
-          disabled={!isFormValid}
-          onClick={() =>
-            dispatch({
-              type: "SET_MODAL",
-              payload: {
-                onConfirm: isEdit ? editHandler : addHandler,
-                isOpen: true,
-                message: isEdit
-                  ? "Are you sure you want to update this contact?"
-                  : "Are you sure you want to add this contact?",
-              },
-            })
-          }
-        >{isEdit?"Update Contact":"Add Contact"}</button>
+          ))}
+          <button type="submit">
+            {isEdit ? "Update Contact" : "Add Contact"}
+          </button>
+        </form>
       </div>
     </div>
   );
