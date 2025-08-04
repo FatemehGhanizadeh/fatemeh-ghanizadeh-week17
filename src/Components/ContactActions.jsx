@@ -8,14 +8,14 @@ function ContactActions() {
     dispatch,
   } = useContext(ContactContext);
 
-  useEffect(() => {
-  if (search) {
-    const timeout = setTimeout(() => {
-      dispatch({ type: "CLEAR_SEARCH" });
-    }, 3000);
-    return () => clearTimeout(timeout);
-  }
-}, [search,dispatch]);
+//   useEffect(() => {
+//   if (search) {
+//     const timeout = setTimeout(() => {
+//       dispatch({ type: "CLEAR_SEARCH" });
+//     }, 3000);
+//     return () => clearTimeout(timeout);
+//   }
+// }, [search,dispatch]);
 
   const deleteAllHandler = async () => {
   try {

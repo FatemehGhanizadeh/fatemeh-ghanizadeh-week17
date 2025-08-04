@@ -13,7 +13,7 @@
 .item p
 {
     flex-basis: 0;
-    flex-grow: 1;
+    flex-grow: 1.5;
 }
 
 .item .emailP
@@ -21,6 +21,12 @@
 {
     flex-basis:0;
     flex-grow: 2;
+}
+
+.item input
+{
+    flex-basis: 0;
+    flex-grow:0.09;
 }
 
 .item span

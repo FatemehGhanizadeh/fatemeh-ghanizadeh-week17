@@ -5,7 +5,7 @@ import { v4 as uuidv4 } from "uuid";
 
 import styles from "./Form.module.css";
 import inputs from "../Constants/inputs";
-import { contactSchema } from "../";
+import { contactSchema } from "../validation/contactschema";
 import { ContactContext } from "../Context/ContactProvider";
 import InputField from "./InputField";
 
